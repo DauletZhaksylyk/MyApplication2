@@ -14,6 +14,7 @@ data class UserEntity(
     val salt: ByteArray,
     val passwordHash: ByteArray,
     val balance: Double = 0.0,
+    val isAdmin: Boolean = false,
 
     // 2FA
     val twoFactorEnabled: Boolean = false,

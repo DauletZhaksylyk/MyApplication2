@@ -13,7 +13,7 @@ import com.example.myapplication.data.db.entities.*
         PositionEntity::class,
         SessionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

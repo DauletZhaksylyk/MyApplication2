@@ -39,6 +39,7 @@ class AuthRepository(
                 salt = salt,
                 passwordHash = hash,
                 balance = 0.0,
+                isAdmin = false,
                 twoFactorEnabled = false,
                 totpSecret = null,
                 pendingTotpSecret = null

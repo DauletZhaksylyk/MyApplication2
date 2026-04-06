@@ -1,11 +1,27 @@
 package com.example.myapplication.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.vm.AppViewModel
+
+private const val MIN_PASSWORD_LEN = 8
 
 @Composable
 fun RegisterScreen(
@@ -13,13 +29,10 @@ fun RegisterScreen(
     onBackToLogin: () -> Unit,
     onSuccess: () -> Unit
 ) {
-    val MIN_PASSWORD_LEN = 8
-
     var login by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
 
-    // Если авторизовались (после register) — уходим на HOME
     LaunchedEffect(vm.isAuthed) {
         if (vm.isAuthed) onSuccess()
     }
@@ -30,7 +43,10 @@ fun RegisterScreen(
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = login,
-            onValueChange = { login = it },
+            onValueChange = {
+                login = it
+                localError = null
+            },
             label = { Text("Логин") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -39,11 +55,20 @@ fun RegisterScreen(
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = pass,
-            onValueChange = { pass = it },
+            onValueChange = {
+                pass = it
+                localError = null
+            },
             label = { Text("Пароль") },
             singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
+
+        localError?.let {
+            Spacer(Modifier.height(12.dp))
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
 
         vm.authError?.let {
             Spacer(Modifier.height(12.dp))
@@ -52,33 +77,34 @@ fun RegisterScreen(
 
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { vm.register(login.trim(), pass) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Создать аккаунт") }
-
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBackToLogin, modifier = Modifier.fillMaxWidth()) {
-            Text("Назад к логину")
-        }
-
-        Button(
             onClick = {
-                val l = login.trim()
+                val trimmedLogin = login.trim()
                 when {
-                    l.isEmpty() -> localError = "Логин не должен быть пустым"
-                    pass.length < MIN_PASSWORD_LEN -> localError = "Пароль должен быть минимум $MIN_PASSWORD_LEN символов"
+                    trimmedLogin.isEmpty() -> {
+                        localError = "Логин не должен быть пустым"
+                    }
+
+                    pass.length < MIN_PASSWORD_LEN -> {
+                        localError = "Пароль должен быть минимум $MIN_PASSWORD_LEN символов"
+                    }
+
                     else -> {
                         localError = null
-                        vm.register(l, pass)
+                        vm.register(trimmedLogin, pass)
                     }
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Создать аккаунт") }
+        ) {
+            Text("Создать аккаунт")
+        }
 
-        localError?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = onBackToLogin,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Назад к логину")
         }
     }
 }

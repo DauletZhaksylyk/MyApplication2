@@ -13,3 +13,12 @@ data class Position(
     val avgPrice: Double,
     val shares: Int
 )
+
+data class AdminUserSummary(
+    val id: Long,
+    val login: String,
+    val balance: Double,
+    val isAdmin: Boolean,
+    val twoFactorEnabled: Boolean,
+    val positionCount: Int
+)

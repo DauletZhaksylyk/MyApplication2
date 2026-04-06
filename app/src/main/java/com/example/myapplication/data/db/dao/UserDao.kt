@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.example.myapplication.data.AdminUserSummary
 import com.example.myapplication.data.db.entities.UserEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,6 +25,29 @@ interface UserDao {
 
     @Query("SELECT * FROM users WHERE id = :userId LIMIT 1")
     fun observeById(userId: Long): Flow<UserEntity?>
+
+    @Query(
+        """
+        SELECT
+            users.id AS id,
+            users.login AS login,
+            users.balance AS balance,
+            users.isAdmin AS isAdmin,
+            users.twoFactorEnabled AS twoFactorEnabled,
+            COUNT(positions.ticker) AS positionCount
+        FROM users
+        LEFT JOIN positions ON users.id = positions.userId
+        GROUP BY users.id, users.login, users.balance, users.isAdmin, users.twoFactorEnabled
+        ORDER BY users.isAdmin DESC, users.login ASC
+        """
+    )
+    fun observeAdminUsers(): Flow<List<AdminUserSummary>>
+
+    @Query("UPDATE users SET balance = :balance WHERE id = :userId")
+    suspend fun setBalance(userId: Long, balance: Double)
+
+    @Query("DELETE FROM users WHERE id = :userId")
+    suspend fun deleteById(userId: Long)
 
     // ===== 2FA =====
 

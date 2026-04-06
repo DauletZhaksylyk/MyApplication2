@@ -21,4 +21,7 @@ interface PositionsDao {
 
     @Query("DELETE FROM positions WHERE userId = :userId AND ticker = :ticker")
     suspend fun delete(userId: Long, ticker: String)
+
+    @Query("DELETE FROM positions WHERE userId = :userId")
+    suspend fun deleteByUser(userId: Long)
 }

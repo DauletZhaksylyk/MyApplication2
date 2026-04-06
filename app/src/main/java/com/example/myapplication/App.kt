@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.room.Room
 import com.example.myapplication.data.FakeRepository
 import com.example.myapplication.data.db.AppDatabase
+import com.example.myapplication.data.db.entities.SessionEntity
 import com.example.myapplication.data.db.entities.StockEntity
 import com.example.myapplication.data.db.entities.StockHistoryEntity
-import com.example.myapplication.data.db.entities.SessionEntity
+import com.example.myapplication.data.db.entities.UserEntity
+import com.example.myapplication.security.PasswordHasher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,27 +24,55 @@ class App : Application() {
             applicationContext,
             AppDatabase::class.java,
             "app.db"
-        ).build()
+        )
+            .fallbackToDestructiveMigration()
+            .build()
 
-        // seed в фоне
         CoroutineScope(Dispatchers.IO).launch {
-            // session строка (чтобы observe не был null)
             db.sessionDao().upsert(SessionEntity(id = 1, currentUserId = null))
 
-            val count = db.stocksDao().countStocks()
-            if (count == 0) {
-                val stocks = FakeRepository.stocks.map {
-                    StockEntity(it.ticker, it.name, it.price, it.changePct)
-                }
-                db.stocksDao().upsertStocks(stocks)
+            seedAdminUser()
+            seedStocks()
+        }
+    }
 
-                val history = FakeRepository.stocks.flatMap { s ->
-                    s.history.mapIndexed { idx, price ->
-                        StockHistoryEntity(ticker = s.ticker, idx = idx, price = price)
-                    }
-                }
-                db.stocksDao().upsertHistory(history)
+    private suspend fun seedAdminUser() {
+        val existingAdmin = db.userDao().findByLogin(DEFAULT_ADMIN_LOGIN)
+        if (existingAdmin != null) return
+
+        val salt = PasswordHasher.generateSalt()
+        val hash = PasswordHasher.hash(DEFAULT_ADMIN_PASSWORD.toCharArray(), salt)
+
+        db.userDao().insert(
+            UserEntity(
+                login = DEFAULT_ADMIN_LOGIN,
+                salt = salt,
+                passwordHash = hash,
+                balance = 0.0,
+                isAdmin = true
+            )
+        )
+    }
+
+    private suspend fun seedStocks() {
+        val count = db.stocksDao().countStocks()
+        if (count != 0) return
+
+        val stocks = FakeRepository.stocks.map {
+            StockEntity(it.ticker, it.name, it.price, it.changePct)
+        }
+        db.stocksDao().upsertStocks(stocks)
+
+        val history = FakeRepository.stocks.flatMap { stock ->
+            stock.history.mapIndexed { index, price ->
+                StockHistoryEntity(ticker = stock.ticker, idx = index, price = price)
             }
         }
+        db.stocksDao().upsertHistory(history)
+    }
+
+    companion object {
+        const val DEFAULT_ADMIN_LOGIN = "admin"
+        const val DEFAULT_ADMIN_PASSWORD = "Admin12345"
     }
 }
